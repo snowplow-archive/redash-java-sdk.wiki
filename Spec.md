@@ -94,10 +94,6 @@ Example in Java:
 List<DataSource> dataSourceList = new ArrayList<>();
 dataSourceList = redashClient.getDataSources();
 
-// Optional: supply type of data-source to return
-// DataSourceType.REDSHIFT is an ENUM value that can be supplied to limit the scope
-dataSourceList = redashClient.getDataSources(DataSourceType.REDSHIFT);
-
 // If data-sources could not be fetched throw IOException
 // If data-sources could be queried return List<DataSource> - zero results is not a failure
 ```
@@ -243,6 +239,9 @@ List<UserGroup> userGroupList = new ArrayList<>();
 userGroupList = redashClient.getUserGroups();
 
 // Each user-group should include both the name and id
+
+// If user-groups could not be fetched throw IOException
+// If user-groups could be found - return them
 ```
 
 ### 11. Delete specific user-group
@@ -285,6 +284,14 @@ userList = redashClient.getUsers();
 
 ### 13. Get user
 
+Command in cURL:
+
+```
+curl -XGET https://some-redash-server/api/users?api_key=xxx
+```
+
+__Note__: There is no API command to fetch a particular user - so all users will need to be fetched and then searched for the specified username.
+
 Example in Java:
 
 ```java
@@ -297,14 +304,18 @@ User user = redashClient.getUser("username");
 
 ### 14. Get data-source
 
+Command in cURL:
+
+```
+curl -XGET https://some-redash-server/api/data_sources?api_key=xxx
+```
+
+__Note__: There is no API command to fetch a particular data-source - so all data-sources will need to be fetched and then searched for the specified source.
+
 Example in Java:
 
 ```java
 DataSource dataSource = redashClient.getDataSource("sourceName");
-
-// Optional: supply type of data-source to return
-// DataSourceType.REDSHIFT is an ENUM value that can be supplied to limit the scope
-DataSource dataSource = redashClient.getDataSource("sourceName", DataSourceType.REDSHIFT);
 
 // If we cannot query for data-sources throw IOException
 // If data-source does not exist throw IllegalArgumentException
@@ -358,6 +369,27 @@ boolean removeDataSourceFromGroupResult = redashClient.removeDataSourceFromGroup
 #### UA - 2
 
 I need to add a new Redshift data-source to redash.  Once added I need to attach this data-source to all created groups.
+
+```java
+// Create new data-source
+RedshiftDataSource rds = new RedshiftDataSource.RedshiftDataSourceBuilder("name")
+	.host("host")
+	.port(5439)
+	.user("user")
+	.password("password")
+	.dbname("database")
+	.build();
+int result = redashClient.createDataSource(rds);
+
+// Get all user groups
+List<UserGroup> userGroupList = new ArrayList<>();
+userGroupList = redashClient.getUserGroups();
+
+// Attach the data-source to all groups
+for (UserGroup ug : userGroupList) {
+  boolean addDataSourceToGroupResult = redashClient.addDataSourceToGroup(result, ug.getId());
+}
+```
 
 ### Packaging & deployment (TO BE HANDLED BY SNOWPLOW)
 
